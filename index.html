@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#f0f2f7;padding:16px;font-size:12px;color:#1a1a2e}
+h1{text-align:center;font-size:16px;font-weight:800;margin-bottom:3px}
+.subtitle{text-align:center;font-size:11px;color:#666;margin-bottom:14px}
+
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{padding:8px 13px;border-radius:8px 8px 0 0;cursor:pointer;font-size:11px;font-weight:600;background:#dde1ee;color:#555;border:2px solid transparent;border-bottom:none}
+.tab.active{background:white;color:#1a1a2e;border-color:#c5cae0}
+.tab:hover:not(.active){background:#c8cddf}
+.panel{display:none;background:white;border-radius:0 8px 8px 8px;border:2px solid #c5cae0;padding:18px}
+.panel.active{display:block}
+.sec-title{font-size:13px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px;border-bottom:2px solid #f0f2f7;padding-bottom:6px}
+
+/* HEATMAP */
+.hm-wrap{overflow-x:auto;margin-bottom:14px}
+.hm-table{border-collapse:collapse}
+.hm-cell{width:110px;height:56px;border:2px solid white;border-radius:6px;text-align:center;vertical-align:middle;padding:4px;cursor:pointer;font-size:9px;font-weight:600;transition:transform .15s}
+.hm-cell:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.15);z-index:2;position:relative}
+.hm-low{background:#dcfce7;color:#14532d}
+.hm-mid{background:#fef9c3;color:#854d0e}
+.hm-high{background:#fed7aa;color:#9a3412}
+.hm-crit{background:#fee2e2;color:#991b1b}
+.hm-y{font-size:10px;color:#555;font-weight:700;padding-right:8px;text-align:right;width:90px}
+.hm-x{font-size:10px;color:#555;font-weight:700;text-align:center;padding:4px}
+
+/* RYZYKO KARTY */
+.risk-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.risk-card{border-radius:10px;overflow:hidden;border:2px solid}
+.risk-head{padding:11px 14px;color:white;position:relative}
+.risk-id{font-size:9px;font-weight:700;opacity:.8;letter-spacing:.5px;margin-bottom:2px;display:flex;align-items:center;gap:6px}
+.risk-name{font-size:13px;font-weight:800;line-height:1.3}
+.risk-category-badge{font-size:9px;padding:2px 7px;border-radius:8px;background:rgba(255,255,255,.2);display:inline-block;margin-top:4px}
+.risk-body{padding:12px 14px;background:white}
+.risk-section{margin-bottom:7px}
+.risk-label{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:#888;margin-bottom:3px}
+.risk-text{font-size:10px;color:#333;line-height:1.5}
+.mit-list{list-style:none;padding:0}
+.mit-list li{font-size:10px;color:#333;padding:2px 0;display:flex;gap:5px;line-height:1.4}
+.mit-list li::before{content:"✓";color:#16a34a;font-weight:800;flex-shrink:0;margin-top:1px}
+.level-row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap}
+.level-badge{font-size:9px;font-weight:700;padding:3px 9px;border-radius:8px;display:flex;align-items:center;gap:3px}
+
+/* REJESTR TABELA */
+.reg-table{width:100%;border-collapse:collapse}
+.reg-table th{background:#1e3a8a;color:#fff;padding:7px 9px;font-size:10px;font-weight:700;text-align:left}
+.reg-table td{padding:7px 9px;border-bottom:1px solid #f0f2f7;font-size:10px;vertical-align:middle}
+.reg-table tr:hover td{background:#fafbff}
+.cat-ml{background:#dbeafe;color:#1e3a8a;font-size:9px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.cat-genai{background:#ede9fe;color:#3b0764;font-size:9px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.cat-org{background:#dcfce7;color:#14532d;font-size:9px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.cat-biz{background:#fef9c3;color:#854d0e;font-size:9px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap}
+.cat-sec{background:#fee2e2;color:#991b1b;font-size:9px;font-weight:700;padding:2px 6px;border-radius:6px;white-space:nowrap}
+
+.sev-crit{color:#dc2626;font-weight:800}
+.sev-high{color:#d97706;font-weight:700}
+.sev-mid{color:#f59e0b;font-weight:600}
+.sev-low{color:#16a34a;font-weight:600}
+
+.pilot-tag{font-size:9px;font-weight:700;padding:2px 7px;border-radius:8px;white-space:nowrap}
+.pt1{background:#dcfce7;color:#14532d}
+.pt2{background:#ede9fe;color:#3b0764}
+.pt3{background:#dbeafe;color:#1e3a8a}
+.ptall{background:#f3f4f6;color:#374151}
+
+.green-box{background:#f0fdf4;border-left:4px solid #16a34a;border-radius:0 8px 8px 0;padding:10px 14px;font-size:11px;line-height:1.7;color:#14532d;margin-top:10px}
+.warn-box{background:#fffbeb;border-left:4px solid #d97706;border-radius:0 8px 8px 0;padding:10px 14px;font-size:11px;line-height:1.7;color:#451a03;margin-top:10px}
+
+/* STAT */
+.stat-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.stat-box{flex:1;min-width:100px;background:#f8f9ff;border-radius:8px;padding:9px;text-align:center;border:1px solid #e0e4f0}
+.stat-num{font-size:18px;font-weight:800}
+.stat-lbl{font-size:9px;color:#888;text-transform:uppercase;letter-spacing:.4px}
+
+@media(max-width:600px){.risk-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<h1>Rejestr Ryzyk — AutoPartner Max S.A. · Program 3 pilotów AI</h1>
+<p class="subtitle">Ryzyka ML · Gen AI · Organizacyjne · Biznesowe · Bezpieczeństwo · Sposoby ograniczenia · Mapa prawdopodobieństwo × wpływ</p>
+
+<div class="tabs">
+  <div class="tab active" onclick="show(0)">🗺️ Mapa ryzyk</div>
+  <div class="tab" onclick="show(1)">🔬 Ryzyka ML i danych</div>
+  <div class="tab" onclick="show(2)">🤖 Ryzyka Gen AI i bezp.</div>
+  <div class="tab" onclick="show(3)">🏢 Ryzyka organizacyjne</div>
+  <div class="tab" onclick="show(4)">📋 Pełny rejestr</div>
+</div>
+
+<!-- ===== MAPA ===== -->
+<div class="panel active" id="p0">
+  <div class="sec-title"><span>🗺️</span> Mapa ryzyk — prawdopodobieństwo × wpływ na piloty</div>
+  <p style="font-size:11px;color:#555;margin-bottom:10px">Kliknij ryzyko, aby przejść do szczegółów. Oś X = wpływ na projekt (1–5) · Oś Y = prawdopodobieństwo wystąpienia (1–5).</p>
+
+  <div class="hm-wrap">
+  <table class="hm-table">
+    <tr>
+      <td class="hm-y">Prawie pewne (5)</td>
+      <td class="hm-cell hm-high">R-04<br/>Opór handlowców</td>
+      <td class="hm-cell hm-crit">R-01<br/>Brudne dane PIM</td>
+      <td class="hm-cell hm-crit">R-07<br/>Brak właścicieli danych</td>
+      <td class="hm-cell hm-crit">R-11<br/>Brak standaryzacji CRM</td>
+    </tr>
+    <tr>
+      <td class="hm-y">Często (4)</td>
+      <td class="hm-cell hm-mid">R-05<br/>Zawyżone oczekiwania</td>
+      <td class="hm-cell hm-high">R-02<br/>Model drift — brak retren.</td>
+      <td class="hm-cell hm-crit">R-03<br/>Halucynacje LLM</td>
+      <td class="hm-cell hm-crit">R-09<br/>Chaos AI — wyspy</td>
+    </tr>
+    <tr>
+      <td class="hm-y">Czasem (3)</td>
+      <td class="hm-cell hm-low">R-13<br/>Data poisoning</td>
+      <td class="hm-cell hm-mid">R-06<br/>Bias w danych hist.</td>
+      <td class="hm-cell hm-high">R-08<br/>Dane klientów przez API</td>
+      <td class="hm-cell hm-high">R-10<br/>Integracje ERP — opóźnienia</td>
+    </tr>
+    <tr>
+      <td class="hm-y">Rzadko (2)</td>
+      <td class="hm-cell hm-low">R-14<br/>Prompt injection</td>
+      <td class="hm-cell hm-low">R-15<br/>Utrata dostawcy LLM</td>
+      <td class="hm-cell hm-mid">R-12<br/>Black box — brak zaufania</td>
+      <td class="hm-cell hm-high">R-16<br/>EU AI Act compliance</td>
+    </tr>
+    <tr>
+      <td class="hm-y">Bardzo rzadko (1)</td>
+      <td class="hm-cell hm-low">—</td>
+      <td class="hm-cell hm-low">—</td>
+      <td class="hm-cell hm-low">—</td>
+      <td class="hm-cell hm-mid">R-17<br/>Zwolnienia / opór związkowy</td>
+    </tr>
+    <tr>
+      <td></td>
+      <td class="hm-x">Wpływ 2<br/>(odczuwalny)</td>
+      <td class="hm-x">Wpływ 3<br/>(poważny)</td>
+      <td class="hm-x">Wpływ 4<br/>(bardzo pow.)</td>
+      <td class="hm-x">Wpływ 5<br/>(krytyczny)</td>
+    </tr>
+  </table>
+  </div>
+
+  <div class="stat-row">
+    <div class="stat-box"><div class="stat-num" style="color:#dc2626">4</div><div class="stat-lbl">Ryzyka krytyczne</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:#d97706">5</div><div class="stat-lbl">Ryzyka wysokie</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:#f59e0b">5</div><div class="stat-lbl">Ryzyka średnie</div></div>
+    <div class="stat-box"><div class="stat-num" style="color:#16a34a">4</div><div class="stat-lbl">Ryzyka niskie</div></div>
+    <div class="stat-box"><div class="stat-num">18</div><div class="stat-lbl">Ryzyk razem</div></div>
+  </div>
+
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    <div style="flex:1;min-width:140px;background:#fee2e2;border-radius:8px;padding:10px 12px;border:1px solid #fca5a5">
+      <div style="font-size:11px;font-weight:700;color:#991b1b;margin-bottom:6px">🔴 4 ryzyka krytyczne — natychmiast</div>
+      <div style="font-size:10px;color:#7f1d1d;line-height:1.6">R-01 Brudne dane PIM → AI dobiera złe części<br/>R-03 Halucynacje LLM → Follow-up w złym momencie<br/>R-07 Brak właścicieli danych → czyszczenie się nie dzieje<br/>R-09 Chaos AI — każdy dział wdraża osobno → wyspy<br/>R-11 Brak standaryzacji statusów CRM → Follow-up nie działa</div>
+    </div>
+    <div style="flex:1;min-width:140px;background:#fff7ed;border-radius:8px;padding:10px 12px;border:1px solid #fcd34d">
+      <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:6px">🟡 Zasada: AI da się kontrolować</div>
+      <div style="font-size:10px;color:#78350f;line-height:1.6">Wg kursu: nie straszymy klientów ryzykami — pokazujemy jak AI da się kontrolować. Każde ryzyko ma mitygację. Pilot jest zaprojektowany tak, żeby nie mógł się nie udać (rules engine, shadow mode, HITL). Nie przesadzamy z black boxem — steruj danymi i testami.</div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== RYZYKA ML ===== -->
+<div class="panel" id="p1">
+  <div class="sec-title"><span>🔬</span> Ryzyka ML i danych — wg klasyfikacji z kursu</div>
+  <p style="font-size:11px;color:#555;margin-bottom:12px">7 klas ryzyk ML z materiałów kursu + jak się przejawiają konkretnie w AutoPartner Max i jak je mitygować.</p>
+
+  <div class="risk-grid">
+
+    <div class="risk-card" style="border-color:#dc2626">
+      <div class="risk-head" style="background:linear-gradient(135deg,#991b1b,#dc2626)">
+        <div class="risk-id">🔴 R-01 · KRYTYCZNE <span class="risk-category-badge">Jakość danych ML</span></div>
+        <div class="risk-name">Brudne dane PIM → AI dobiera złe części</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Prawdopodobn.: Bardzo wysokie</div>
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Wpływ: Krytyczny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Katalog PIM oceniony 1,8/5. Zamienniki błędnie połączone (~20%), numery OE niekompletne. AI Asystent (Faza 2) bazujący na brudnym katalogu poleci złą część → klient dostanie niezgodny zamiennik → reklamacja → utrata zaufania → gorszy wynik niż bez AI. <em>Thrash in, thrash out.</em></div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>Warunek wejścia dla pilota: top 50k SKU oczyszczone PRZED startem</li>
+            <li>LLM-assisted cleansing — AI pomaga czyścić dane (2–3 tygodnie zamiast 3 miesięcy)</li>
+            <li>TecDoc API jako zewnętrzne źródło prawdy dla kompatybilności VIN</li>
+            <li>Confidence score — AI nie rekomenduje gdy pewność &lt;80%</li>
+            <li>Tomasz (Senior) waliduje rekomendacje przed livem</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-card" style="border-color:#d97706">
+      <div class="risk-head" style="background:linear-gradient(135deg,#92400e,#d97706)">
+        <div class="risk-id">🟡 R-02 · WYSOKIE <span class="risk-category-badge">Model / Data Drift ML</span></div>
+        <div class="risk-name">Model drift — modele tracą skuteczność bez retreningu</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#fef9c3;color:#854d0e">Prawdopodobn.: Wysokie</div>
+          <div class="level-badge" style="background:#fef9c3;color:#854d0e">Wpływ: Poważny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Scoring model dla Follow-up i Bramki Marżowej nauczy się na danych historycznych, które z czasem przestają być aktualne (nowe modele aut, zmiany cenowe, nowi klienci). Bez retreningu model po 6 miesiącach będzie alertował przy właściwych marżach i ignorował błędne. Firma nie ma DS ani procesu MLOps.</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>Plan retreningu od dnia 1 — kwartalny dla scoringu, miesięczny dla alertu</li>
+            <li>Bartek (Analytics) odpowiedzialny za monitoring AUC modeli</li>
+            <li>Alert gdy skuteczność alertu spada poniżej progu (np. 85% accuracy)</li>
+            <li>Rules engine (Bramka Marżowa) jest deterministyczny — brak drift</li>
+            <li>RAG (Follow-up) aktualizowany przy każdej zmianie katalogu komunikacji</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-card" style="border-color:#d97706">
+      <div class="risk-head" style="background:linear-gradient(135deg,#78350f,#d97706)">
+        <div class="risk-id">🟡 R-06 · ŚREDNIE <span class="risk-category-badge">Bias w danych ML</span></div>
+        <div class="risk-name">Bias historyczny — model uczy się złych wzorców rabatowania</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#fef9c3;color:#854d0e">Prawdopodobn.: Średnie</div>
+          <div class="level-badge" style="background:#fef9c3;color:#854d0e">Wpływ: Poważny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Historia rabatów odzwierciedla dotychczasowe (złe) decyzje handlowców. Model scoringowy może się nauczyć: "klient X zawsze dostaje 20% rabatu" i uznać to za normę. Survivorship bias: dane tylko o wygranych ofertach, nie o tych które przepadły bez follow-up (CRM niekompletny).</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>Audyt danych przed treningiem — wyizolować "złe wzorce" z historii</li>
+            <li>Nie trenować na danych sprzed 2+ lat (rynek się zmienił)</li>
+            <li>Uzupełnienie danych o utraconych ofertach (standaryzacja CRM — plan 30 dni)</li>
+            <li>Alert gdy model rekomenduje rabat powyżej nowego progu — człowiek decyduje</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-card" style="border-color:#0891b2">
+      <div class="risk-head" style="background:linear-gradient(135deg,#0e7490,#0891b2)">
+        <div class="risk-id">🔵 R-13 · NISKIE <span class="risk-category-badge">Data Poisoning ML</span></div>
+        <div class="risk-name">Data poisoning — celowe zepsucie danych przez handlowca</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#e0f2fe;color:#0369a1">Prawdopodobn.: Niskie</div>
+          <div class="level-badge" style="background:#fef9c3;color:#854d0e">Wpływ: Poważny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Handlowiec bojący się alertu marżowego może celowo wpisywać nieprawidłowe dane rabatowe lub powody utraty ofert w CRM, żeby "oszukać" system. Wpisywanie zawsze "brak decyzji klienta" zamiast "cena" to de facto data poisoning dla modelu klasyfikacji.</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>Anomaly detection — alert gdy wzorzec wypełniania CRM odbiega od normy</li>
+            <li>Kontrola dostępu — tylko właściciel danych może modyfikować historię</li>
+            <li>Audit log zmian w CRM i ERP</li>
+            <li>Kultura: handlowiec nie jest oceniany za dane CRM, ale za wyniki sprzedaży</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="warn-box">
+    <strong>Data Leakage (R-18, niskie ryzyko dla pilotów):</strong> Rules engine Bramki Marżowej jest deterministyczny — brak ryzyka data leakage. Follow-up LLM używa danych z CRM które są dostępne w czasie decyzji. Ryzyko pojawia się przy Prognozie Popytu (Faza 3) — tam chronologiczny split danych treningowych jest obowiązkowy. Bartek musi pamiętać: trenuj na danych do miesiąca X, testuj na X+1 do X+6.
+  </div>
+</div>
+
+<!-- ===== RYZYKA GEN AI ===== -->
+<div class="panel" id="p2">
+  <div class="sec-title"><span>🤖</span> Ryzyka Gen AI i bezpieczeństwa — wg klasyfikacji z kursu</div>
+  <p style="font-size:11px;color:#555;margin-bottom:12px">7 klas ryzyk Gen AI z materiałów kursu. Dotyczy Follow-up LLM (Pilot #2) i wszystkich projektów LLM w Fazie 2+.</p>
+
+  <div class="risk-grid">
+
+    <div class="risk-card" style="border-color:#dc2626">
+      <div class="risk-head" style="background:linear-gradient(135deg,#7f1d1d,#dc2626)">
+        <div class="risk-id">🔴 R-03 · KRYTYCZNE <span class="risk-category-badge">Halucynacje Gen AI</span></div>
+        <div class="risk-name">Halucynacje LLM — follow-up wysyłany w złym kontekście</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Prawdopodobn.: Wysokie</div>
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Wpływ: Krytyczny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">LLM generujący treść follow-up może "domyśleć się" kontekstu, którego nie ma — np. wspomnieć o produkcie, który klient nie zamawiał, albo złą cenę. W Fazie 2 AI Asystent może polecić zamiennik "który brzmi dobrze" ale nie pasuje do VIN. Halucynacje to natywna cecha LLM — nie da się ich w pełni wyeliminować, tylko mitygować.</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>HITL zawsze — handlowiec widzi każdy follow-up ZANIM trafi do klienta (podgląd)</li>
+            <li>Ograniczony prompt: LLM dostaje tylko dane z tej konkretnej oferty, nic więcej</li>
+            <li>Faza 2: RAG na czystym katalogu — nie "pamięć modelu" ale baza wiedzy</li>
+            <li>Confidence score &lt;80% → flaga dla handlowca zamiast auto-wysyłki</li>
+            <li>A/B test przez 4 tygodnie — weryfikacja jakości treści przed pełnym rollout</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-card" style="border-color:#dc2626">
+      <div class="risk-head" style="background:linear-gradient(135deg,#7f1d1d,#dc2626)">
+        <div class="risk-id">🔴 R-08 · WYSOKIE <span class="risk-category-badge">Własne dane przez API</span></div>
+        <div class="risk-name">Dane klientów B2B przepływają przez serwery OpenAI/Claude</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#fef9c3;color:#854d0e">Prawdopodobn.: Średnie</div>
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Wpływ: Bardzo poważny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Follow-up LLM i przyszły AI Asystent wysyłają dane do API zewnętrznego dostawcy (OpenAI, Anthropic). Prompt zawiera: dane klienta, wartość oferty, produkty, ceny. To są dane handlowe objęte tajemnicą przedsiębiorstwa. Ryzyko: dane "przyklejają się" do modelu dostawcy lub są używane do treningu.</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>DPA (Data Processing Agreement) z dostawcą LLM — obowiązkowo przed startem</li>
+            <li>Zero Data Retention w API — dane nie są używane do treningu (OpenAI, Anthropic oferują)</li>
+            <li>Anonimizacja w promptach: ID klienta zamiast nazwy firmy</li>
+            <li>Faza 3+: rozważenie Azure OpenAI Service lub modelu lokalnego dla danych wrażliwych</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-card" style="border-color:#d97706">
+      <div class="risk-head" style="background:linear-gradient(135deg,#92400e,#d97706)">
+        <div class="risk-id">🟡 R-12 · ŚREDNIE <span class="risk-category-badge">Black Box Gen AI</span></div>
+        <div class="risk-name">Black box — handlowcy nie ufają AI bo nie rozumieją decyzji</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#e0f2fe;color:#0369a1">Prawdopodobn.: Rzadko</div>
+          <div class="level-badge" style="background:#fef9c3;color:#854d0e">Wpływ: Poważny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Tomasz (Senior) powiedział: "AI może pomóc, ale człowiek musi zatwierdzać". Rafał (Sprzedaż): "Nie zaakceptuję systemu, który spowolni handlowców". Jeśli alert marżowy wyświetla tylko "ALERT: marża 4,2%" bez wyjaśnienia — handlowiec zignoruje lub się zbuntuje. Black box = utrata adopcji.</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>Bramka Marżowa: deterministyczny rozkład: "zakup 148 PLN, sprzedaż 175 PLN, rabat -18 PLN, dostawa -15 PLN = marża 4,2%"</li>
+            <li>Follow-up: handlowiec widzi treść przed wysyłką — pełna kontrola</li>
+            <li>Stany ERP: "Stan: 8 szt., Magazyn P3/07 Warszawa, dostawa dziś do 15:30" — zero niedomówień</li>
+            <li>Szkolenie: 2h demo z Tomaszem ZANIM pilot rusza — on tłumaczy reszcie</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-card" style="border-color:#6b7280">
+      <div class="risk-head" style="background:linear-gradient(135deg,#374151,#6b7280)">
+        <div class="risk-id">⚪ R-14 · NISKIE <span class="risk-category-badge">Prompt Injection / Bezp. Agentów</span></div>
+        <div class="risk-name">Prompt injection / jailbreaking — manipulacja agentem follow-up</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#f3f4f6;color:#374151">Prawdopodobn.: Rzadko</div>
+          <div class="level-badge" style="background:#e0f2fe;color:#0369a1">Wpływ: Odczuwalny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Klient B2B mógłby w treści zapytania umieścić instrukcje które "zhakują" LLM i sprawią że follow-up wyśle nieodpowiednie treści. W kontekście B2B ryzyko jest niskie, ale realne przy bardziej autonomicznych agentach w Fazie 3+.</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>System prompt hardened: LLM operuje tylko w zakresie danych oferty, bez instrukcji zewnętrznych</li>
+            <li>Input validation: filtr nieoczekiwanych poleceń w treści e-mail</li>
+            <li>Logging wszystkich generowanych treści — anomalie wykrywane przez Bartka</li>
+            <li>HITL: handlowiec widzi przed wysyłką — człowiek jest ostatnią linią obrony</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== RYZYKA ORGANIZACYJNE ===== -->
+<div class="panel" id="p3">
+  <div class="sec-title"><span>🏢</span> Ryzyka organizacyjne i biznesowe</div>
+  <p style="font-size:11px;color:#555;margin-bottom:12px">Ryzyka ludzkie, kulturowe i strategiczne — często ważniejsze od technicznych. Wg kursu: AI się da kontrolować, ale opór ludzi jest najtrudniejszy do mitygowania.</p>
+
+  <div class="risk-grid">
+
+    <div class="risk-card" style="border-color:#dc2626">
+      <div class="risk-head" style="background:linear-gradient(135deg,#7f1d1d,#dc2626)">
+        <div class="risk-id">🔴 R-04 · KRYTYCZNE <span class="risk-category-badge">Organizacyjne — ludzie</span></div>
+        <div class="risk-name">Opór handlowców — brak adopcji, sabotaż systemu</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Prawdopodobn.: Bardzo wysokie</div>
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Wpływ: Krytyczny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Rafał (Sprzedaż): "Nie zaakceptuję narzędzia, które spowolni handlowców." Handlowcy boją się, że AI ich zastąpi. Mogą ignorować alerty, wpisywać losowe statusy w CRM, wyłączać follow-up. Bez adopcji piloty dają złe wyniki bez względu na jakość systemu — i zarząd decyduje "AI nie działa".</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>Tomasz (Senior Handlowiec) jako ambasador — jeśli on używa i poleca, reszta pójdzie</li>
+            <li>Komunikat jasny od dnia 1: "AI zabiera wam szukanie, zostawia wam klienta"</li>
+            <li>Szkolenie PRZED wdrożeniem (nie po!) — 2h live demo z Tomaszem</li>
+            <li>Brak kar za nieużywanie w pierwszych 2 tygodniach — shadow mode = zero presji</li>
+            <li>Rafał mierzy skuteczność handlowca po wynikach, nie po liczbie kliknięć w AI</li>
+            <li>HITL zawsze: handlowiec zawsze decyduje — AI nigdy nie blokuje bez override</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-card" style="border-color:#dc2626">
+      <div class="risk-head" style="background:linear-gradient(135deg,#7f1d1d,#dc2626)">
+        <div class="risk-id">🔴 R-09 · KRYTYCZNE <span class="risk-category-badge">Organizacyjne — governance</span></div>
+        <div class="risk-name">Chaos AI — każdy dział wdraża osobno, powstają wyspy</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Prawdopodobn.: Bardzo wysokie</div>
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Wpływ: Krytyczny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Elżbieta (Operacje): "Nie chcę, żeby powstało pięć niezależnych narzędzi AI." 7 działów, każdy wdraża własne AI narzędzie, dane się dublują, koszty rosną, integracje niemożliwe. AutoPartner Max ma już 8+ systemów które nie rozmawiają ze sobą — AI jako siódmy wymiar tylko pogarsza sytuację.</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>AI Lead mianowany w tygodniu 1 — jedna osoba decyduje o wszystkich projektach AI</li>
+            <li>Polityka AI: zakaz wdrażania narzędzi AI bez zatwierdzenia przez IT + AI Lead</li>
+            <li>Jeden API layer (Pilot #3) = wspólna warstwa dla wszystkich przyszłych projektów</li>
+            <li>AI Governance Committee — Elżbieta, Paweł, AI Lead, Rafał — spotkanie miesięcznie</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-card" style="border-color:#d97706">
+      <div class="risk-head" style="background:linear-gradient(135deg,#92400e,#d97706)">
+        <div class="risk-id">🟡 R-05 · WYSOKIE <span class="risk-category-badge">Biznesowe — oczekiwania</span></div>
+        <div class="risk-name">Zawyżone oczekiwania zarządu → rozczarowanie pilotem</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#fed7aa;color:#9a3412">Prawdopodobn.: Często</div>
+          <div class="level-badge" style="background:#fef9c3;color:#854d0e">Wpływ: Poważny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Michał (CEO): "Kompetencja ma ratować firmę." Presja na szybkie, duże efekty może prowadzić do: pominięcia czyszczenia danych i przyspieszenia wdrożenia (→ błędy) lub oczekiwania +5 pp marży w miesiąc zamiast +1 pp w kwartał. Pilot który nie "ratuje firmy" jest ogłaszany porażką.</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>KPI ustawione nisko od dnia 1 (zasada pilota idealnego z kursu)</li>
+            <li>Komunikat do zarządu: "pilot ma pokazać kierunek, nie uratować firmy"</li>
+            <li>Regularne check-in co 2 tygodnie: małe zwycięstwa budują zaufanie</li>
+            <li>Joanna (CFO) jako "reality checker" przy KPI — ona rozumie co +1 pp marży znaczy</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="risk-card" style="border-color:#d97706">
+      <div class="risk-head" style="background:linear-gradient(135deg,#92400e,#d97706)">
+        <div class="risk-id">🟡 R-10 · WYSOKIE <span class="risk-category-badge">Techniczne — integracje</span></div>
+        <div class="risk-name">Integracja ERP — opóźnienia blokują start pilotów</div>
+      </div>
+      <div class="risk-body">
+        <div class="level-row">
+          <div class="level-badge" style="background:#fef9c3;color:#854d0e">Prawdopodobn.: Średnie</div>
+          <div class="level-badge" style="background:#fee2e2;color:#991b1b">Wpływ: Bardzo poważny</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Jak się przejawia w AutoPartner Max?</div>
+          <div class="risk-text">Paweł (IT): integracje i jakość danych jako główne ryzyka techniczne. Starszy ERP może nie mieć nowoczesnego REST API — może wymagać middleware lub connectora. TMS nie jest połączony z ERP. Opóźnienie integracji o 4 tygodnie = opóźnienie każdego pilota o 4 tygodnie.</div>
+        </div>
+        <div class="risk-section">
+          <div class="risk-label">Mitygacja</div>
+          <ul class="mit-list">
+            <li>Shadow mode: Bramka Marżowa startuje na danych CSV eksportowanych ręcznie — zanim API gotowe</li>
+            <li>Weryfikacja API ERP z Pawłem w tygodniu 1 — decyzja: REST czy middleware</li>
+            <li>Paweł IT jako technical owner pilotów od dnia 1 — nie "do konsultacji" ale "odpowiedzialny"</li>
+            <li>Follow-up przez Make.com — nie wymaga żadnego API, działa na webhooku CRM</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="green-box">
+    <strong>Kluczowa zasada z kursu:</strong> Nie straszymy klientów ryzykami — <em>pokazujemy że AI da się kontrolować</em> i jak. Każde ryzyko ma mitygację. Pilot jest zaprojektowany jako bułka z masłem. Rules engine Bramki Marżowej = zawsze poprawny wynik, zero ryzyka halucynacji. Follow-up = max 2 wiadomości, zawsze podgląd, always opt-out. Stany ERP = deterministyczny API call. <strong>Trzy piloty razem mają najniższy z możliwych profil ryzyka dla projektu AI.</strong>
+  </div>
+</div>
+
+<!-- ===== PEŁNY REJESTR ===== -->
+<div class="panel" id="p4">
+  <div class="sec-title"><span>📋</span> Pełny rejestr ryzyk — przegląd 17 ryzyk</div>
+
+  <table class="reg-table">
+    <tr>
+      <th>ID</th><th>Ryzyko</th><th>Kategoria</th><th>Prawd.</th><th>Wpływ</th><th>Priorytet</th><th>Mitygacja (skrót)</th><th>Pilot</th>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#dc2626">R-01</td>
+      <td style="font-weight:700">Brudne dane PIM</td>
+      <td><span class="cat-ml">ML — jakość danych</span></td>
+      <td>Bardzo wys.</td>
+      <td class="sev-crit">Krytyczny</td>
+      <td class="sev-crit">🔴 NATYCHMIAST</td>
+      <td>Czyszczenie 50k SKU przed pilotem · LLM-cleansing · TecDoc</td>
+      <td><span class="pilot-tag pt3">Faza 2</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#d97706">R-02</td>
+      <td style="font-weight:700">Model drift — brak retreningu</td>
+      <td><span class="cat-ml">ML — drift</span></td>
+      <td>Wysokie</td>
+      <td class="sev-high">Poważny</td>
+      <td class="sev-high">🟡 FAZA 1</td>
+      <td>Plan retreningu od dnia 1 · monitoring AUC · Bartek owner</td>
+      <td><span class="pilot-tag ptall">Wszystkie</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#dc2626">R-03</td>
+      <td style="font-weight:700">Halucynacje LLM</td>
+      <td><span class="cat-genai">Gen AI</span></td>
+      <td>Wysokie</td>
+      <td class="sev-crit">Krytyczny</td>
+      <td class="sev-crit">🔴 NATYCHMIAST</td>
+      <td>HITL zawsze · ograniczony prompt · confidence score · A/B</td>
+      <td><span class="pilot-tag pt2">Pilot #2</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#dc2626">R-04</td>
+      <td style="font-weight:700">Opór handlowców</td>
+      <td><span class="cat-org">Organizacyjne</span></td>
+      <td>Bardzo wys.</td>
+      <td class="sev-crit">Krytyczny</td>
+      <td class="sev-crit">🔴 NATYCHMIAST</td>
+      <td>Tomasz jako ambasador · HITL zawsze · szkolenie przed · no-pressure shadow</td>
+      <td><span class="pilot-tag ptall">Wszystkie</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#d97706">R-05</td>
+      <td style="font-weight:700">Zawyżone oczekiwania zarządu</td>
+      <td><span class="cat-biz">Biznesowe</span></td>
+      <td>Często</td>
+      <td class="sev-high">Poważny</td>
+      <td class="sev-high">🟡 FAZA 1</td>
+      <td>KPI ustawione nisko · check-in co 2 tyg. · Joanna reality checker</td>
+      <td><span class="pilot-tag ptall">Wszystkie</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#d97706">R-06</td>
+      <td style="font-weight:700">Bias w danych historycznych</td>
+      <td><span class="cat-ml">ML — bias</span></td>
+      <td>Średnie</td>
+      <td class="sev-high">Poważny</td>
+      <td class="sev-high">🟡 FAZA 1</td>
+      <td>Audyt przed treningiem · nie trenować na danych 2+ lat · CRM uzupełnienie</td>
+      <td><span class="pilot-tag pt1">Pilot #1</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#dc2626">R-07</td>
+      <td style="font-weight:700">Brak właścicieli danych</td>
+      <td><span class="cat-org">Organizacyjne</span></td>
+      <td>Bardzo wys.</td>
+      <td class="sev-crit">Krytyczny</td>
+      <td class="sev-crit">🔴 TYDZIEŃ 1</td>
+      <td>Mianowanie właścicieli na spotkaniu zarządu tydzień 1</td>
+      <td><span class="pilot-tag ptall">Wszystkie</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#d97706">R-08</td>
+      <td style="font-weight:700">Dane klientów przez LLM API</td>
+      <td><span class="cat-genai">Gen AI — bezp.</span></td>
+      <td>Średnie</td>
+      <td class="sev-crit">Krytyczny</td>
+      <td class="sev-crit">🔴 PRZED STARTEM</td>
+      <td>DPA z dostawcą · Zero Data Retention · anonimizacja w promptach</td>
+      <td><span class="pilot-tag pt2">Pilot #2</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#dc2626">R-09</td>
+      <td style="font-weight:700">Chaos AI — wyspy systemowe</td>
+      <td><span class="cat-org">Organizacyjne</span></td>
+      <td>Bardzo wys.</td>
+      <td class="sev-crit">Krytyczny</td>
+      <td class="sev-crit">🔴 TYDZIEŃ 1</td>
+      <td>AI Lead mianowany · polityka AI zakaz wdrożeń bez zatwierdzenia · API layer</td>
+      <td><span class="pilot-tag ptall">Wszystkie</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#d97706">R-10</td>
+      <td style="font-weight:700">Integracja ERP — opóźnienia</td>
+      <td><span class="cat-biz">Techniczne</span></td>
+      <td>Średnie</td>
+      <td class="sev-crit">Bardzo pow.</td>
+      <td class="sev-high">🟡 FAZA 1</td>
+      <td>Shadow mode na CSV · weryfikacja API tydzień 1 · Paweł jako owner</td>
+      <td><span class="pilot-tag pt3">Pilot #3</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#dc2626">R-11</td>
+      <td style="font-weight:700">Brak standaryzacji statusów CRM</td>
+      <td><span class="cat-org">Dane — jakość</span></td>
+      <td>Bardzo wys.</td>
+      <td class="sev-crit">Krytyczny</td>
+      <td class="sev-crit">🔴 TYDZIEŃ 1–2</td>
+      <td>Bartek + Rafał ustalają słownik statusów tydzień 1 · wymagane pole</td>
+      <td><span class="pilot-tag pt2">Pilot #2</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#f59e0b">R-12</td>
+      <td style="font-weight:700">Black box — brak zaufania handlowców</td>
+      <td><span class="cat-genai">Gen AI — wyjaśn.</span></td>
+      <td>Rzadko</td>
+      <td class="sev-high">Poważny</td>
+      <td class="sev-mid">🟠 FAZA 1</td>
+      <td>Rozkład marży inline · handlowiec widzi podgląd follow-up · szkolenie</td>
+      <td><span class="pilot-tag ptall">Wszystkie</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#16a34a">R-13</td>
+      <td style="font-weight:700">Data poisoning przez handlowców</td>
+      <td><span class="cat-ml">ML — poisoning</span></td>
+      <td>Niskie</td>
+      <td class="sev-high">Poważny</td>
+      <td class="sev-low">🟢 FAZA 2</td>
+      <td>Anomaly detection · audit log CRM · kultura: oceniaj wyniki nie CRM</td>
+      <td><span class="pilot-tag pt1">Pilot #1</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#16a34a">R-14</td>
+      <td style="font-weight:700">Prompt injection / jailbreaking</td>
+      <td><span class="cat-sec">Bezp. Agentów</span></td>
+      <td>Rzadko</td>
+      <td class="sev-mid">Odczuwalny</td>
+      <td class="sev-low">🟢 FAZA 2</td>
+      <td>Hardened system prompt · input validation · logging treści</td>
+      <td><span class="pilot-tag pt2">Pilot #2</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#16a34a">R-15</td>
+      <td style="font-weight:700">Utrata dostępu do dostawcy LLM</td>
+      <td><span class="cat-sec">Techniczne</span></td>
+      <td>Rzadko</td>
+      <td class="sev-mid">Odczuwalny</td>
+      <td class="sev-low">🟢 FAZA 2</td>
+      <td>Fallback na drugi dostawca (Claude → GPT-4o) · abstraction layer API</td>
+      <td><span class="pilot-tag pt2">Pilot #2</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#d97706">R-16</td>
+      <td style="font-weight:700">EU AI Act compliance</td>
+      <td><span class="cat-sec">Prawne</span></td>
+      <td>Rzadko</td>
+      <td class="sev-crit">Bardzo pow.</td>
+      <td class="sev-high">🟡 FAZA 1</td>
+      <td>Klasyfikacja systemów wg EU AI Act · dokumentacja techniczna · legal review</td>
+      <td><span class="pilot-tag ptall">Wszystkie</span></td>
+    </tr>
+    <tr>
+      <td style="font-weight:800;color:#16a34a">R-17</td>
+      <td style="font-weight:700">Opór związkowy / zwolnienia</td>
+      <td><span class="cat-org">Organizacyjne</span></td>
+      <td>Bardzo rzadko</td>
+      <td class="sev-crit">Krytyczny</td>
+      <td class="sev-low">🟢 PREWENCJA</td>
+      <td>Komunikat "brak zwolnień" od dnia 1 · AI wzmacnia, nie zastępuje · uwolniony czas → nowe zadania</td>
+      <td><span class="pilot-tag ptall">Wszystkie</span></td>
+    </tr>
+  </table>
+
+  <div class="warn-box" style="margin-top:12px">
+    <strong>⚠️ Najważniejsza zasada zarządzania ryzykami w pilotach:</strong> Piloty są zaprojektowane tak, że <strong>techniczne ryzyka AI są minimalnie małe</strong> (rules engine, no-code, REST API). Największe ryzyka to organizacyjne: opór handlowców (R-04) i brak właścicieli danych (R-07). Obie mitygacje są niedrożne i zarządcze — to jest decyzja Rafała i zarządu, nie projekt IT.
+  </div>
+</div>
+
+<script>
+function show(idx){
+  document.querySelectorAll('.panel').forEach((p,i)=>p.classList.toggle('active',i===idx));
+  document.querySelectorAll('.tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+}
+</script>
+</body>
+</html>
